@@ -1,24 +1,32 @@
 {
   "id": "neodex.systeme",
-  "name": "Système",
-  "version": "1.2.1",
+  "name": "Mon PC",
+  "version": "2.0.0",
   "author": "NDesumeur",
-  "description": "Le tableau de bord de ton PC, mesuré chaque seconde : processeur, mémoire, réseau et température, avec des courbes sur 5 minutes à survoler pour lire chaque instant. Charge de chaque cœur, programmes les plus gourmands en mémoire, espace libre des disques, durée d'allumage et batterie. Rien n'est enregistré, et les mesures s'arrêtent quand tu quittes l'onglet. S'adapte à la taille de l'écran : cartes, graphiques et listes s'agrandissent sur un grand écran, et les valeurs se règlent sur la largeur de leur carte pour ne jamais déborder sur un petit portable.",
+  "description": "Dis-moi ce qui ralentit mon PC. Le résumé regarde le processeur, la mémoire, les disques, la carte graphique, le démarrage et la connexion, puis dit en clair ce qui coince, avec un bouton pour agir. Le boîtier dessiné vit avec tes mesures : ventilateurs, barrettes et disques s'animent selon la charge. Et aussi : les courbes des 5 dernières minutes, les programmes ouverts expliqués en clair et à fermer, ce que prend chaque plugin de NeoDex, les programmes lancés au démarrage, un test de connexion jusqu'au serveur de jeu, un relevé des coupures Internet pour ton opérateur et les Wi-Fi enregistrés. Réunit Système, Réseau, Processus et Démarrage.",
   "icon": "icon.png",
   "entry": "index.js",
+  "main": "main.js",
   "view": "systeme",
-  "neobase": ">=4.0.0",
+  "neobase": ">=4.6.0",
   "type": "app",
   "category": "Système",
-  "compatibility": ["windows", "linux"],
+  "compatibility": [
+    "windows",
+    "linux"
+  ],
   "syncMode": "aucune",
-  "syncInfo": "Rien : tout est mesuré en direct.",
+  "syncInfo": "Rien : tout est mesuré en direct. Le relevé des coupures reste sur ce PC.",
   "mobile": false,
-  "system": true,
   "dependencies": {},
+  "system": true,
+  "remplace": ["neodex.reseau", "neodex.processus", "neodex.demarrage"],
   "sdk": "2.1.0",
   "permissions": [
     "storage",
-    "system:info"
+    "system:info",
+    "system:processes",
+    "system:startup",
+    "system:main"
   ]
 }

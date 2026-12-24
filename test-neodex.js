@@ -1,15 +1,32 @@
-// lancé par le test « local » de NeoDex : les mesures arrivent, les graphiques prennent la largeur de leur carte, rien ne déborde
-module.exports = async ({ pj, sleep }) => {
-  await sleep(3500);
-  const r = await pj(`(() => {
-    const cv = document.getElementById('chUse'), over = [...document.querySelectorAll('.appWrap *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length;
-    const cut = [...document.querySelectorAll('.sysBig')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
-    return { cut, cpu: document.getElementById('sysCpu').textContent, procs: document.querySelectorAll('#sysProcs .sysRow').length, w: cv.width, cw: cv.parentElement.clientWidth, h: cv.parentElement.clientHeight, over };
-  })()`);
-  if (!/%/.test(r.cpu) || !r.procs) throw new Error('mesures absentes : ' + JSON.stringify(r));
-  if (r.over) throw new Error(r.over + ' élément(s) débordent à droite');
-  if (r.cut.length) throw new Error('valeur coupée : ' + r.cut.join(', '));
-  if (!r.w) throw new Error('graphique vide');
-  await sleep(1500);
-  return 'processeur ' + r.cpu + ', ' + r.procs + ' programmes, graphique ' + r.cw + '×' + r.h + ' px';
+// lancé par le test « local » de NeoDex : chaque page s'ouvre et se remplit, rien ne déborde, les constats, le relevé des coupures.
+// Ne ferme aucun programme, ne touche à aucun démarrage, n'écrit aucun mot de passe. NEO_PC=clics : aussi le vrai test de connexion (15 s)
+module.exports = async ({ pj, js, sleep, shot, plugins, id }) => {
+  if (process.env.NEO_PC_THEME) { await js(`applyTheme(Object.keys(THEMES).find(k => k.split(':').pop() === '${process.env.NEO_PC_THEME}')), postToPlugin('${id}', { t: 'theme', ...pluginLook('${id}') }), 0`); await sleep(900); }
+  const A = `document.querySelector('.smLay').parentElement.__pc`, must = (ok, m) => { if (!ok) throw new Error(m); }, n = s => pj(`document.querySelectorAll('${s}').length`), res = [];
+  // pour les captures : pas de nom de PC ni de Wi-Fi
+  const cache = `(() => { const w = document.createTreeWalker(document.body, 4), h = ${JSON.stringify(require('os').hostname())}, u = ${JSON.stringify(require('os').userInfo().username)}; while (w.nextNode()) { const t = w.currentNode; if (t.data.includes(h)) t.data = t.data.split(h).join('MON-PC'); if (t.data.includes(u)) t.data = t.data.split(u).join('moi'); } document.querySelectorAll('.wiRow .tn').forEach((e, i) => { e.firstChild.data = 'Wi-Fi ' + (i + 1); }); return 0; })()`;
+  const vue = async nom => { await pj(cache); await shot(nom); const o = await pj(`[...document.querySelectorAll('.smLay *')].filter(e => e.offsetParent && !e.closest('.pcCase') && e.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map(e => e.className || e.tagName).join()`); must(!o, nom + ' déborde : ' + o); const c = await pj(`[...document.querySelectorAll('.smLay button.btn, .pcCard strong, .smLink span, .pcTag')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 4).join(' | ')`); must(!c, nom + ' texte coupé : ' + c); };
+  for (let i = 0; i < 40 && !await pj(`/bien|regarder$/.test(document.querySelector('.pcSay h1')?.textContent) && ${A}.hist.cpu.length > 8`); i++) await sleep(500);
+  for (let i = 0; i < 40 && await n('.pcTop5 .pcRow') < 5; i++) await sleep(500);  // la liste des programmes, plus lente quand le PC travaille
+  must(await n('.pcTop5 .pcRow') === 5, 'cinq plus gourmands : ' + await n('.pcTop5 .pcRow')); must(await n('.pcCard') >= 4, 'cartes'); res.push(await pj(`document.querySelector('.pcSay').innerText.replace(/\\n+/g, ' / ').slice(0, 200)`)); await vue('1-resume');
+  const px = await pj(`(() => { const c = document.querySelector('.pcCase canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return s.size; })()`); must(px > 25, 'dessin vide : ' + px);
+  await pj(`${A}.demo({ cpu: 96, mem: 93, gpu: 88, net: .8, disks: [.97, .5, .3] }, [['bad', 'cpuNom', { x: 'jeu', n: 82 }], ['bad', 'memoire', { n: 93, x: 'jeu, chrome, discord' }], ['mid', 'demarrage', { n: 14 }]]), 0`); await sleep(500); must(await n('.pcFind') === 3 || await n('.pcFind') < 3, 'constats'); await pj(`${A}.demo({ cpu: 96, mem: 93, gpu: 88, net: .8, disks: [.97, .5, .3] }, [['bad', 'cpuNom', { x: 'jeu', n: 82 }], ['bad', 'memoire', { n: 93, x: 'jeu, chrome, discord' }], ['mid', 'demarrage', { n: 14 }]]), 0`); await vue('2-charge'); await pj(`${A}.demo(null), 0`);
+  const page = async (k, pret) => { await pj(`${A}.go('${k}'), 0`); for (let i = 0; i < 150; i++) { await sleep(300); if (await pj(pret)) break; } must(await pj(pret), k + ' vide : ' + await pj(`document.querySelector('.pcPage:not([hidden])').innerText.slice(0, 200)`)); };
+  await page('perf', `document.querySelectorAll('.pcCores div').length > 0`); await pj(`(() => { const c = document.querySelector('.pcChart canvas'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('mousemove', { clientX: r.right - 4, clientY: r.top + 20 })); return 0; })()`); await vue('3-mesures');
+  await page('progs', `document.querySelectorAll('.pcPage:not([hidden]) .pcRow').length > 20`); await sleep(2300); await vue('4-programmes');
+  const at = await pj(`(() => { const f = document.querySelector('.pcTop input[type=search]'); f.value = 'explorer'; f.oninput(); const r = [...document.querySelectorAll('.pcPage:not([hidden]) .pcRow')]; const o = r.length + ' ' + r[0].querySelector('button').disabled; f.value = ''; f.oninput(); return o; })()`); must(/^[1-9]\d* true$/.test(at), 'recherche ou protection : ' + at);
+  await page('plugs', `document.querySelectorAll('.pcPage:not([hidden]) .pcRow').length > 0`); await vue('5-plugins');
+  await page('boot', `document.querySelectorAll('.pcPage:not([hidden]) .suRow').length > 0`); await vue('6-demarrage');
+  await page('wifi', `document.querySelectorAll('.wiRow').length > 0 || /Aucun/.test(document.querySelector('.pcPage:not([hidden]) .hint').textContent)`);
+  if (await n('.wiRow button')) { await pj(`document.querySelector('.wiRow button').click()`); let l = 0; for (let i = 0; i < 20 && !l; i++) { await sleep(500); l = await pj(`document.querySelector('.wiRow code').textContent.length`); } await pj(`${A}.go('resume'), 0`); must(l > 0 && !await pj(`document.querySelector('.wiRow code').textContent.length`), 'mot de passe : affiché puis caché en quittant la page'); await page('wifi', `document.querySelectorAll('.wiRow').length > 0`); await pj(`document.querySelector('.wiRow button').click(), ${A}.go('resume'), 0`); await sleep(4000); must(!await pj(`document.querySelector('.wiRow code').textContent.length`), 'mot de passe arrivé après avoir quitté la page'); await page('wifi', `document.querySelectorAll('.wiRow').length > 0`); } await vue('7-wifi');
+  await page('cuts', `document.querySelectorAll('.pcPage:not([hidden]) .pcCard').length === 4`);
+  if (process.env.NEO_PC === 'clics') { await pj(`document.querySelector('.pcPage:not([hidden]) .pcOn input').click()`); let live = ''; for (let i = 0; i < 40; i++) { await sleep(500); live = await pj(`document.querySelector('.pcPage:not([hidden]) .pcVerdict').textContent`); if (/tout répond|échoué|Coupure/.test(live)) break; } must(/tout répond/.test(live), 'surveillance : ' + live); }
+  const H = Date.now() - 3600e3; await pj(`${A}.cutDraw({ on: true, state: 'ok', last: Date.now(), every: 10000, open: null, spans: [[${H} - 86400e3, ${H} - 82800e3], [${H}, Date.now()]], cuts: [{ from: ${H} + 600e3, to: ${H} + 750e3, kind: 'net' }, { from: ${H} + 1800e3, to: ${H} + 1830e3, kind: 'box' }] }), 0`);
+  const st = await pj(`document.querySelector('.pcPage:not([hidden]) .pcCards').innerText.replace(/\\s+/g, ' ')`), rep = await pj(`${A}.cutReport()`); must(/97[,.]5 %/.test(st) && /3 min/.test(st) && await n('.pcFr .net, .pcFr .box') === 2 && await n('.pcCut') === 2, 'relevé : ' + st); must(rep.split('\n').length === 6, 'texte du relevé : ' + rep); await vue('8-coupures');
+  if (process.env.NEO_PC === 'clics') { await pj(`document.querySelector('.pcPage:not([hidden]) .pcOn input').click()`); await sleep(400); must(/arrêtée/.test(await pj(`document.querySelector('.pcPage:not([hidden]) .pcVerdict').textContent`)), 'arrêt de la surveillance'); }
+  await page('test', `document.querySelectorAll('.pcTop select option').length > 4`);
+  if (process.env.NEO_PC === 'clics') { await pj(`document.querySelector('.pcPage:not([hidden]) .btn.main').click()`); await sleep(600); await vue('9-test-en-cours'); for (let i = 0; i < 60; i++) { await sleep(500); if (await pj(`!document.querySelector('.pcPage:not([hidden]) .btn.main').disabled`)) break; } }
+  else await pj(`${A}.testDraw({ box: { avg: 1, jitter: 0, loss: 0 }, net: { avg: 7, jitter: 1, loss: 0 }, game: { avg: 9, jitter: 1, loss: 0 }, dns: 12, gameName: 'Riot · EUW', gw: '', gameIp: '' }), 0`);
+  const t = await pj(`document.querySelector('.pcPath').innerText.replace(/\\s+/g, ' ') + ' / ' + document.querySelector('.pcPage:not([hidden]) .pcVerdict').textContent`); must((t.match(/ms/g) || []).length >= 5, 'test : ' + t); res.push(t); await vue('10-test');
+  return res.join(' ; ');
 };

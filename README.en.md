@@ -1,36 +1,46 @@
-# Système (System)
+# My PC
 
-A live dashboard of your PC: processor, memory, temperature, network, cores, the programs using the most memory, disks and general information. Measurements are taken every second, and the charts show the last 5 minutes.
+The state of your PC at a glance: what is slowing it down, and a button to act on it. Brings together System, Network, Processes and Startup.
 
 *Version française : [README.md](README.md)*
 
-## The four gauges at the top
+## Overview
 
-- **Processor**: current usage in %, with the processor name and its number of logical cores.
-- **Memory**: memory used out of the total, in GB.
-- **Network**: what is being received and sent right now (B/s, KB/s, MB/s).
-- **Temperature**: the motherboard sensor, when Windows provides it. On many PCs Windows only gives it to administrators; the plugin then says so instead of showing a value.
+An open case, drawn in pixels, lives with your measurements: the processor fan spins faster when it works, the memory sticks fill up, the disks show their space, packets run along the network port. Click a part to see its measurements.
 
-## Charts
+Next to it, what matters, in plain words:
 
-- **Processor and memory** and **Network** (received, sent) over the last 5 minutes, with the average over the period.
-- Hover over a chart: a marker shows the values at that moment ("2 min 10 s ago").
+| What the app spots | What it offers |
+|---|---|
+| A program using the processor, or a maxed out processor | Close it, or see the list |
+| Memory almost full | See what uses the most |
+| A disk almost full | Open Windows storage |
+| Too many programs at startup | Choose which to turn off |
+| Windows in power saver mode | Change the mode |
+| The antivirus or a Windows update at work | Wait |
+| A PC too hot, a battery almost empty | What to do |
+| A program started from an unusual folder | See it |
+| A PC on for more than a week | Restart |
+| Internet or the router down (if monitoring is ticked) | See the outages |
 
-## Details
+## The other pages
 
-- **Processor cores**: one bar per core, and how many cores are above 80 % (or "no core saturated").
-- **Memory per program**: the programs using the most memory, from most to least.
-- **Disks**: free space out of the total for each disk; a disk more than 90 % full is highlighted.
-- **This PC**: the PC name, the Windows version, how long it has been on, the memory used by NeoDex and, on a laptop, the battery level and whether it is charging.
+- **Measurements**: charts of the last 5 minutes (processor, memory, NVIDIA graphics card, Internet), to hover; each core, the disks, memory per program and details about the PC.
+- **Programs**: everything that runs, grouped by name and explained in plain words. “Close” forces the program shut; the ones Windows cannot do without are protected.
+- **NeoDex plugins**: what each plugin uses, and a button to stop it.
+- **Startup**: the programs that start with Windows, to turn on or off.
+- **Connection test**: the path from your PC to the game server (router, DNS, Internet, game) and a sentence that says where it gets stuck.
+- **Outages**: your connection checked every 10 seconds, with a log to copy or save as a spreadsheet for your provider.
+- **Saved Wi-Fi**: the networks this PC knows. A password is only read when you click “Show”, and hides when you change page.
 
-Measurements stop as soon as you leave the tab, so nothing runs in the background.
+## Your data
 
-## Data and sync
+Nothing is sent or synced. Measurements stop when you leave the app. The outage log stays on this PC; the one from the old Network app is taken over at first launch.
 
-Nothing is stored or synced: everything is measured live.
+On Linux, only the Overview, Measurements and Plugins pages are there.
 
 ## Install
 
-In NeoDex: **NeoStore → Discover → Système → Install**.
+In NeoDex: **NeoStore → My PC → Install**.
 
 Building a plugin: see the [NeoDex SDK](https://github.com/NDesumeur/neodex-sdk).
